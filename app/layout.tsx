@@ -1,0 +1,44 @@
+import type { Metadata } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
+import "./globals.css";
+import { ThemeProvider } from "./providers/theme-provider";
+import { WorkspaceProvider } from "./providers/workspace-provider";
+
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+export const metadata: Metadata = {
+  title: {
+    default: "ACM ContentFlow",
+    template: "%s | ACM ContentFlow",
+  },
+  description:
+    "Content planning and social media management platform by PT Algoritma Cipta Media.",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html
+      lang="id"
+      suppressHydrationWarning
+      className={`${geistSans.variable} ${geistMono.variable}`}
+    >
+      <body className="min-h-screen antialiased">
+        <ThemeProvider>
+          <WorkspaceProvider>{children}</WorkspaceProvider>
+        </ThemeProvider>
+      </body>
+    </html>
+  );
+}
