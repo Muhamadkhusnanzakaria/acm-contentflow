@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   CalendarDays,
@@ -41,102 +42,156 @@ type ActivityItem = {
 
 export default function DashboardPage() {
   const supabase = useMemo(() => createClient(), []);
-  const [now, setNow] = useState<Date | null>(null);
   const { activeWorkspace, loading: workspaceLoading } = useWorkspace();
 
+  const [now, setNow] = useState<Date | null>(null);
   const [contents, setContents] = useState<Content[]>([]);
   const [schedules, setSchedules] = useState<PlatformSchedule[]>([]);
   const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // Mencegah respons request lama menimpa workspace yang baru dipilih.
+  const requestIdRef = useRef(0);
+
   const fetchDashboard = useCallback(async () => {
-    if (!activeWorkspace) {
+    const requestId = ++requestIdRef.current;
+
+    if (!activeWorkspace?.id) {
       setContents([]);
       setSchedules([]);
       setActivities([]);
+      setError("");
       setLoading(false);
       return;
     }
+
+    const workspaceId = activeWorkspace.id;
 
     setLoading(true);
     setError("");
 
-    const { data: contentData, error: contentError } = await supabase
-      .from("contents")
-      .select("id, title, status")
-      .eq("workspace_id", activeWorkspace.id);
+    try {
+      // Query pertama: konten milik workspace aktif.
+      const { data: contentData, error: contentError } = await supabase
+        .from("contents")
+        .select("id, title, status")
+        .eq("workspace_id", workspaceId);
 
-    if (contentError) {
-      setError(contentError.message);
-      setLoading(false);
-      return;
-    }
+      if (contentError) throw contentError;
 
-    const currentContents = contentData ?? [];
-    setContents(currentContents);
+      const currentContents = (contentData ?? []) as Content[];
+      const contentIds = currentContents.map((item) => item.id);
 
-    const contentIds = currentContents.map((item) => item.id);
+      // Query platform dan aktivitas tidak saling bergantung.
+      const platformQuery = contentIds.length > 0
+        ? supabase
+            .from("content_platforms")
+            .select("id, content_id, platform, scheduled_at, status")
+            .in("content_id", contentIds)
+            .order("scheduled_at", { ascending: true })
+        : Promise.resolve({
+            data: [] as PlatformSchedule[],
+            error: null,
+          });
 
-    if (contentIds.length > 0) {
-      const { data: platformData, error: platformError } = await supabase
-        .from("content_platforms")
-        .select("id, content_id, platform, scheduled_at, status")
-        .in("content_id", contentIds)
-        .order("scheduled_at", { ascending: true });
+      const activityQuery = supabase
+        .from("content_activities")
+        .select("id, content_id, action, details, created_at")
+        .eq("workspace_id", workspaceId)
+        .order("created_at", { ascending: false })
+        .limit(5);
 
-      if (platformError) {
-        setError(platformError.message);
+      const [
+        { data: platformData, error: platformError },
+        { data: activityData, error: activityError },
+      ] = await Promise.all([platformQuery, activityQuery]);
+
+      if (platformError) throw platformError;
+      if (activityError) throw activityError;
+
+      // Abaikan hasil jika ada request workspace yang lebih baru.
+      if (requestId !== requestIdRef.current) return;
+
+      setContents(currentContents);
+      setSchedules((platformData ?? []) as PlatformSchedule[]);
+      setActivities((activityData ?? []) as ActivityItem[]);
+    } catch (err) {
+      if (requestId !== requestIdRef.current) return;
+
+      console.error("Dashboard fetch error:", err);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Gagal mengambil data dashboard.",
+      );
+    } finally {
+      if (requestId === requestIdRef.current) {
         setLoading(false);
-        return;
       }
-
-      setSchedules(platformData ?? []);
-    } else {
-      setSchedules([]);
     }
-
-    const { data: activityData, error: activityError } = await supabase
-      .from("content_activities")
-      .select("id, content_id, action, details, created_at")
-      .eq("workspace_id", activeWorkspace.id)
-      .order("created_at", { ascending: false })
-      .limit(5);
-
-    if (activityError) {
-      setError(activityError.message);
-    } else {
-      setActivities(activityData ?? []);
-    }
-
-    setLoading(false);
   }, [activeWorkspace?.id, supabase]);
 
   useEffect(() => {
     if (workspaceLoading) return;
+
     fetchDashboard();
+
+    return () => {
+      requestIdRef.current += 1;
+    };
   }, [workspaceLoading, fetchDashboard]);
 
   useEffect(() => {
     setNow(new Date());
   }, []);
 
+  // Statistik konten.
   const totalContent = contents.length;
-  const published = contents.filter(
-    (item) => item.status === "published",
-  ).length;
 
   const inProduction = contents.filter(
     (item) => item.status === "in_production",
   ).length;
 
-  const upcoming = schedules.filter(
-    (item) =>
-      now &&
-      item.scheduled_at &&
-      new Date(item.scheduled_at) >= now &&
-      ["pending", "scheduled"].includes(item.status),
-  );
+  // Konten dihitung Published jika memiliki platform dan
+  // seluruh platform untuk konten tersebut sudah published.
+  const publishedContentIds = useMemo(() => {
+    const platformByContent = new Map<string, PlatformSchedule[]>();
+
+    schedules.forEach((schedule) => {
+      const existing = platformByContent.get(schedule.content_id) ?? [];
+      existing.push(schedule);
+      platformByContent.set(schedule.content_id, existing);
+    });
+
+    return new Set(
+      contents
+        .filter((content) => {
+          const platforms = platformByContent.get(content.id);
+
+          return (
+            platforms !== undefined &&
+            platforms.length > 0 &&
+            platforms.every((platform) => platform.status === "published")
+          );
+        })
+        .map((content) => content.id),
+    );
+  }, [contents, schedules]);
+
+  const published = publishedContentIds.size;
+
+  // Jadwal mendatang dihitung per platform, bukan per konten.
+  const upcoming = useMemo(() => {
+    if (!now) return [];
+
+    return schedules.filter(
+      (item) =>
+        item.scheduled_at !== null &&
+        new Date(item.scheduled_at).getTime() >= now.getTime() &&
+        ["pending", "scheduled"].includes(item.status),
+    );
+  }, [schedules, now]);
 
   const statistics = [
     {
@@ -150,7 +205,7 @@ export default function DashboardPage() {
     {
       title: "Published",
       value: published,
-      description: "Konten sudah dipublikasikan",
+      description: "Seluruh platform berhasil dipublikasikan",
       icon: CheckCircle2,
       color: "text-success",
       bg: "bg-success/10",
@@ -166,14 +221,17 @@ export default function DashboardPage() {
     {
       title: "Scheduled",
       value: upcoming.length,
-      description: "Jadwal publikasi mendatang",
+      description: "Jadwal mendatang per platform",
       icon: CalendarDays,
       color: "text-blue-500",
       bg: "bg-blue-500/10",
     },
   ];
 
-  const contentMap = new Map(contents.map((item) => [item.id, item.title]));
+  const contentMap = useMemo(
+    () => new Map(contents.map((item) => [item.id, item.title])),
+    [contents],
+  );
 
   function getPlatformIcon(platform: string) {
     switch (platform) {
@@ -234,9 +292,19 @@ export default function DashboardPage() {
         </section>
 
         {error && (
-          <p className="rounded-xl bg-red-500/10 p-3 text-sm text-red-500">
+          <div
+            role="alert"
+            className="rounded-xl bg-red-500/10 p-3 text-sm text-red-500"
+          >
             {error}
-          </p>
+            <button
+              type="button"
+              onClick={fetchDashboard}
+              className="ml-3 font-semibold underline"
+            >
+              Coba lagi
+            </button>
+          </div>
         )}
 
         <section>
@@ -296,8 +364,10 @@ export default function DashboardPage() {
               </Link>
             </div>
 
-            {loading ? (
-              <p className="text-sm text-muted-foreground">Memuat jadwal...</p>
+            {loading || workspaceLoading ? (
+              <p className="text-sm text-muted-foreground">
+                Memuat jadwal...
+              </p>
             ) : upcoming.length === 0 ? (
               <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
                 Belum ada jadwal publikasi mendatang.
@@ -357,7 +427,7 @@ export default function DashboardPage() {
               Aktivitas terbaru pada workspace ini
             </p>
 
-            {loading ? (
+            {loading || workspaceLoading ? (
               <p className="mt-6 text-sm text-muted-foreground">Memuat...</p>
             ) : activities.length === 0 ? (
               <p className="mt-6 text-sm text-muted-foreground">
