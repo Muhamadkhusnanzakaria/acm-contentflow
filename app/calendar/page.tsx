@@ -1,13 +1,27 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
+import {
+  ArrowLeft,
   ChevronLeft,
   ChevronRight,
   CalendarDays,
-  Video,
-  Globe,
+  X,
 } from "lucide-react";
+
+import {
+  SiInstagram,
+  SiFacebook,
+  SiTiktok,
+} from "react-icons/si";
+
+import { useRouter } from "next/navigation";
 
 import AppShell from "../component/layout/app-shell";
 import { createClient } from "@/lib/supabase/client";
@@ -26,6 +40,7 @@ type Schedule = {
 };
 
 export default function CalendarPage() {
+  const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const { activeWorkspace, loading: workspaceLoading } = useWorkspace();
 
@@ -125,14 +140,21 @@ export default function CalendarPage() {
     setSelectedSchedule(null);
   }
 
-  function getPlatformIcon(platform: string) {
-    if (platform === "instagram") return Globe;
-    if (platform === "tiktok") return Video;
-    if (platform === "facebook") return Globe;
-
-    return CalendarDays;
+  function goToToday() {
+    const today = new Date();
+    setCurrentMonth(new Date(today.getFullYear(), today.getMonth(), 1));
+    setSelectedSchedule(null);
   }
 
+  function isToday(day: number) {
+    const today = new Date();
+
+    return (
+      today.getFullYear() === year &&
+      today.getMonth() === month &&
+      today.getDate() === day
+    );
+  }
 
   function getSchedulesForDay(day: number) {
     return schedules.filter((item) => {
@@ -148,148 +170,245 @@ export default function CalendarPage() {
     });
   }
 
+  const monthSchedules = schedules.filter((item) => {
+    if (!item.scheduled_at || !currentMonth) return false;
+
+    const date = new Date(item.scheduled_at);
+
+    return (
+      date.getFullYear() === year &&
+      date.getMonth() === month
+    );
+  });
+
+  function platformStyle(platform: string) {
+    switch (platform.toLowerCase()) {
+      case "instagram":
+        return "bg-pink-500/10 text-pink-600 dark:text-pink-400";
+      case "tiktok":
+        return "bg-slate-900/10 text-slate-800 dark:bg-white/10 dark:text-white";
+      case "facebook":
+        return "bg-blue-500/10 text-blue-600 dark:text-blue-400";
+      default:
+        return "bg-primary/10 text-primary";
+    }
+  }
+
+  function PlatformIcon({ platform }: { platform: string }) {
+    switch (platform.toLowerCase()) {
+      case "instagram":
+        return <SiInstagram size={14} />;
+      case "facebook":
+        return <SiFacebook size={14} />;
+      case "tiktok":
+        return <SiTiktok size={14} />;
+      default:
+        return <CalendarDays size={14} />;
+    }
+  }
+
   return (
     <AppShell>
-      <div className="mx-auto max-w-[1500px] space-y-6">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <div className="mx-auto w-full max-w-[1500px] space-y-5 sm:space-y-7">
+        <button
+          type="button"
+          onClick={() => router.push("/")}
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl text-sm font-medium text-muted-foreground transition hover:text-primary"
+        >
+          <ArrowLeft size={18} />
+          <span>Kembali ke Dashboard</span>
+        </button>
+
+        <section className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h1 className="text-2xl font-bold">Content Calendar</h1>
+            <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+              <CalendarDays size={15} />
+              Content Planner
+            </div>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              Content Calendar
+            </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Workspace: {activeWorkspace?.name ?? "Memuat..."}
+              Atur dan pantau jadwal publikasi{" "}
+              <span className="font-semibold text-foreground">
+                {activeWorkspace?.name ?? "workspace"}
+              </span>.
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => changeMonth(-1)}
-              disabled={!currentMonth}
-              className="rounded-xl border border-border p-2 hover:bg-muted"
-            >
-              <ChevronLeft size={20} />
-            </button>
-
-            <span className="min-w-[150px] text-center text-sm font-semibold">
-              {monthName}
-            </span>
-
-            <button
-              onClick={() => changeMonth(1)}
-              disabled={!currentMonth}
-              className="rounded-xl border border-border p-2 hover:bg-muted"
-            >
-              <ChevronRight size={20} />
-            </button>
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            <div className="rounded-2xl border border-border bg-card px-3 py-3 sm:min-w-[112px] sm:px-4">
+              <p className="text-[10px] font-medium text-muted-foreground sm:text-xs">Jadwal bulan ini</p>
+              <p className="mt-1.5 text-xl font-bold tabular-nums sm:text-2xl">{monthSchedules.length}</p>
+            </div>
+            <div className="rounded-2xl border border-border bg-card px-3 py-3 sm:min-w-[112px] sm:px-4">
+              <p className="text-[10px] font-medium text-muted-foreground sm:text-xs">Platform</p>
+              <p className="mt-1.5 text-xl font-bold tabular-nums sm:text-2xl">{new Set(monthSchedules.map((item) => item.platform)).size}</p>
+            </div>
+            <div className="rounded-2xl border border-border bg-card px-3 py-3 sm:min-w-[112px] sm:px-4">
+              <p className="text-[10px] font-medium text-muted-foreground sm:text-xs">Menunggu</p>
+              <p className="mt-1.5 text-xl font-bold tabular-nums sm:text-2xl">
+                {monthSchedules.filter((item) => ["pending", "scheduled"].includes(item.status.toLowerCase())).length}
+              </p>
+            </div>
           </div>
-        </div>
+        </section>
 
         {error && (
-          <p className="rounded-xl bg-red-500/10 p-3 text-sm text-red-500">
-            {error}
-          </p>
+          <div className="flex items-start justify-between gap-3 rounded-2xl border border-red-500/20 bg-red-500/5 p-4 text-sm text-red-600">
+            <span className="break-words">{error}</span>
+            <button type="button" onClick={fetchSchedules} className="shrink-0 rounded-lg border border-red-500/20 px-3 py-1.5 text-xs font-semibold">Coba lagi</button>
+          </div>
         )}
 
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <div className="mb-3 grid grid-cols-7 gap-2">
-            {["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"].map((day) => (
-              <div
-                key={day}
-                className="py-3 text-center text-xs font-bold text-muted-foreground"
+        <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
+          <div className="flex flex-col gap-4 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Tampilan bulanan</p>
+              <h2 className="mt-1 text-xl font-bold capitalize sm:text-2xl">{monthName}</h2>
+            </div>
+            <div className="flex items-center justify-between gap-2 sm:justify-end">
+              <button
+                type="button"
+                onClick={goToToday}
+                disabled={!currentMonth}
+                className="min-h-10 rounded-xl border border-border px-3 text-xs font-semibold transition hover:bg-muted disabled:opacity-50 sm:text-sm"
               >
-                {day}
+                Hari ini
+              </button>
+              <div className="flex items-center gap-1 rounded-xl border border-border bg-background p-1">
+                <button type="button" aria-label="Bulan sebelumnya" onClick={() => changeMonth(-1)} disabled={!currentMonth} className="flex h-9 w-9 items-center justify-center rounded-lg transition hover:bg-muted disabled:opacity-40">
+                  <ChevronLeft size={18} />
+                </button>
+                <button type="button" aria-label="Bulan berikutnya" onClick={() => changeMonth(1)} disabled={!currentMonth} className="flex h-9 w-9 items-center justify-center rounded-lg transition hover:bg-muted disabled:opacity-40">
+                  <ChevronRight size={18} />
+                </button>
               </div>
-            ))}
+            </div>
           </div>
 
           {loading || workspaceLoading || !currentMonth ? (
-            <p className="py-12 text-center text-sm text-muted-foreground">
+            <div className="flex min-h-[320px] flex-col items-center justify-center text-sm text-muted-foreground">
+              <CalendarDays size={28} className="mb-3 animate-pulse text-primary" />
               Memuat kalender...
-            </p>
+            </div>
           ) : (
-            <div className="grid grid-cols-7 gap-2">
-              {Array.from({ length: firstDay }).map((_, index) => (
-                <div key={`empty-${index}`} className="min-h-[110px]" />
-              ))}
+            <div className="p-2 sm:p-4">
+              <div className="mb-2 grid grid-cols-7 gap-1 sm:gap-2">
+                {["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"].map((day) => (
+                  <div key={day} className="py-2 text-center text-[10px] font-bold uppercase tracking-wide text-muted-foreground sm:py-3 sm:text-xs">
+                    <span className="sm:hidden">{day.slice(0, 1)}</span>
+                    <span className="hidden sm:inline">{day}</span>
+                  </div>
+                ))}
+              </div>
 
-              {Array.from({ length: daysInMonth }).map((_, index) => {
-                const day = index + 1;
-                const daySchedules = getSchedulesForDay(day);
+              <div className="grid grid-cols-7 gap-1 sm:gap-2">
+                {Array.from({ length: firstDay }).map((_, index) => (
+                  <div key={`empty-${index}`} className="min-h-[76px] rounded-xl bg-muted/20 sm:min-h-[132px]" />
+                ))}
 
-                return (
-                  <div
-                    key={day}
-                    className="min-h-[110px] overflow-hidden rounded-xl border border-border p-2"
-                  >
-                    <p className="mb-2 text-xs font-semibold">{day}</p>
+                {Array.from({ length: daysInMonth }).map((_, index) => {
+                  const day = index + 1;
+                  const daySchedules = getSchedulesForDay(day);
+                  const hasSchedules = daySchedules.length > 0;
 
-                    <div className="space-y-1">
-                      {daySchedules.slice(0, 3).map((item) => {
-                        const Icon = getPlatformIcon(item.platform);
-
-                        return (
+                  return (
+                    <div
+                      key={day}
+                      className={`min-h-[76px] min-w-0 overflow-hidden rounded-xl border p-1.5 transition sm:min-h-[132px] sm:rounded-2xl sm:p-2.5 ${
+                        isToday(day)
+                          ? "border-primary/60 bg-primary/[0.06] ring-1 ring-primary/20"
+                          : hasSchedules
+                            ? "border-border bg-background hover:border-primary/40"
+                            : "border-border/70 bg-background/60"
+                      }`}
+                    >
+                      <div className="mb-1.5 flex items-center justify-between sm:mb-2">
+                        <span className={`flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[10px] font-semibold sm:h-7 sm:min-w-7 sm:text-xs ${isToday(day) ? "bg-primary text-white" : "text-muted-foreground"}`}>
+                          {day}
+                        </span>
+                        {hasSchedules && <span className="hidden rounded-full bg-muted px-1.5 py-0.5 text-[9px] font-medium text-muted-foreground sm:inline">{daySchedules.length}</span>}
+                      </div>
+                      <div className="space-y-1">
+                        {daySchedules.slice(0, 2).map((item) => (
                           <button
                             key={item.id}
+                            type="button"
                             onClick={() => setSelectedSchedule(item)}
-                            className="flex w-full items-center gap-1 truncate rounded-md bg-primary/10 px-1.5 py-1 text-left text-[10px] text-primary hover:bg-primary/20"
+                            title={`${item.contents?.title ?? "Konten"} · ${item.platform}`}
+                            className={`flex w-full min-w-0 items-center gap-1 overflow-hidden rounded-md px-1 py-1 text-left text-[9px] font-medium leading-tight transition hover:brightness-95 sm:gap-1.5 sm:rounded-lg sm:px-2 sm:py-1.5 sm:text-[11px] ${platformStyle(item.platform)}`}
                           >
-                            <Icon size={12} className="shrink-0" />
-                            <span className="truncate">
-                              {item.contents?.title ?? "Konten"}
+                            <span className="shrink-0"><PlatformIcon platform={item.platform} /></span>
+                            <span className="hidden truncate sm:block">{item.contents?.title ?? "Konten"}</span>
+                            <span className="truncate sm:hidden">
+                              {new Date(item.scheduled_at!).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}
                             </span>
                           </button>
-                        );
-                      })}
-
-                      {daySchedules.length > 3 && (
-                        <p className="text-[10px] text-muted-foreground">
-                          +{daySchedules.length - 3} lainnya
-                        </p>
-                      )}
+                        ))}
+                        {daySchedules.length > 2 && (
+                          <button type="button" onClick={() => setSelectedSchedule(daySchedules[2])} className="w-full truncate text-left text-[9px] font-semibold text-primary sm:px-1 sm:text-[10px]">
+                            +{daySchedules.length - 2} lainnya
+                          </button>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           )}
-        </div>
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3 text-[10px] text-muted-foreground sm:px-5 sm:text-xs">
+            <span className="font-semibold text-foreground">Platform:</span>
+            <span className="flex items-center gap-1.5 text-pink-600"><SiInstagram size={13} />Instagram</span>
+            <span className="flex items-center gap-1.5 text-foreground"><SiTiktok size={13} />TikTok</span>
+            <span className="flex items-center gap-1.5 text-blue-600"><SiFacebook size={13} />Facebook</span>
+            <span className="ml-auto flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-primary" />Hari ini</span>
+          </div>
+        </section>
 
         {selectedSchedule && (
-          <div className="rounded-2xl border border-border bg-card p-5">
-            <div className="flex items-center justify-between">
-              <h2 className="font-bold">Detail Jadwal</h2>
-              <button
-                onClick={() => setSelectedSchedule(null)}
-                className="text-sm text-muted-foreground hover:text-foreground"
-              >
-                Tutup
+          <section className="rounded-2xl border border-primary/20 bg-card p-4 shadow-sm sm:p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-primary">Detail publikasi</p>
+                <h2 className="mt-1 text-lg font-bold sm:text-xl">{selectedSchedule.contents?.title ?? "Konten"}</h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {selectedSchedule.scheduled_at ? new Date(selectedSchedule.scheduled_at).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : ""}
+                </p>
+              </div>
+              <button type="button" onClick={() => setSelectedSchedule(null)} aria-label="Tutup detail jadwal" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border text-muted-foreground transition hover:bg-muted">
+                <X size={17} />
               </button>
             </div>
-
-            <h3 className="mt-4 font-semibold">
-              {selectedSchedule.contents?.title ?? "Konten"}
-            </h3>
-
-            <div className="mt-3 space-y-2 text-sm text-muted-foreground">
-              <p className="capitalize">
-                Platform: {selectedSchedule.platform}
-              </p>
-              <p>
-                Jadwal:{" "}
-                {selectedSchedule.scheduled_at
-                  ? new Date(selectedSchedule.scheduled_at).toLocaleString(
-                      "id-ID",
-                    )
-                  : "-"}
-              </p>
-              <p>Status: {selectedSchedule.status}</p>
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-xl bg-muted/50 p-3">
+                <p className="text-[10px] font-medium text-muted-foreground">PLATFORM</p>
+                <p className="mt-1 text-sm font-semibold capitalize">{selectedSchedule.platform}</p>
+              </div>
+              <div className="rounded-xl bg-muted/50 p-3">
+                <p className="text-[10px] font-medium text-muted-foreground">WAKTU PUBLIKASI</p>
+                <p className="mt-1 text-sm font-semibold">
+                  {selectedSchedule.scheduled_at ? new Date(selectedSchedule.scheduled_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "-"}
+                </p>
+              </div>
+              <div className="rounded-xl bg-muted/50 p-3">
+                <p className="text-[10px] font-medium text-muted-foreground">STATUS</p>
+                <p className="mt-1 text-sm font-semibold capitalize">{selectedSchedule.status}</p>
+              </div>
             </div>
-          </div>
+          </section>
         )}
 
-        {!loading && schedules.length === 0 && !error && (
-          <div className="rounded-xl border border-dashed border-border p-6 text-center">
-            <CalendarDays className="mx-auto mb-2 text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">
-              Belum ada jadwal publikasi untuk workspace ini.
+        {!loading && !workspaceLoading && schedules.length === 0 && !error && (
+          <div className="rounded-2xl border border-dashed border-border bg-card px-5 py-10 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <CalendarDays size={23} />
+            </div>
+            <p className="mt-4 font-semibold">Belum ada jadwal publikasi</p>
+            <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+              Jadwal konten yang sudah dibuat akan muncul di kalender ini.
             </p>
           </div>
         )}

@@ -8,8 +8,10 @@ import {
   useState,
 } from "react";
 import type { ChangeEvent, FormEvent } from "react";
+import Link from "next/link";
 
 import {
+  ArrowLeft,
   Plus,
   Search,
   FileText,
@@ -530,15 +532,23 @@ export default function ContentsPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-[1400px] space-y-6">
+      <div className="mx-auto w-full max-w-[1400px] space-y-5 sm:space-y-6">
         {/* Header */}
-        <div className="flex flex-col justify-between gap-4 sm:flex-row">
-          <div>
-            <h1 className="text-2xl font-bold">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="min-w-0">
+            <Link
+              href="/"
+              className="mb-3 inline-flex min-h-9 items-center gap-2 rounded-lg text-sm font-medium text-muted-foreground transition hover:text-primary"
+            >
+              <ArrowLeft size={17} />
+              Kembali ke Dashboard
+            </Link>
+
+            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
               Content Management
             </h1>
 
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 break-words text-sm text-muted-foreground">
               Workspace: {activeWorkspace?.name ?? "Memuat..."}
             </p>
           </div>
@@ -550,7 +560,7 @@ export default function ContentsPage() {
               setError("");
               setMessage("");
             }}
-            className="flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white"
+            className="flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90 sm:w-auto"
           >
             <Plus size={18} />
             Create Content
@@ -561,7 +571,7 @@ export default function ContentsPage() {
         {showForm && (
           <form
             onSubmit={handleCreateContent}
-            className="space-y-5 rounded-2xl border border-border bg-card p-5"
+            className="space-y-5 rounded-2xl border border-border bg-card p-4 sm:p-6"
           >
             <h2 className="font-bold">
               Buat Konten Baru
@@ -572,13 +582,13 @@ export default function ContentsPage() {
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               placeholder="Judul konten"
-              className="w-full rounded-xl border border-border bg-background p-3 text-sm"
+              className="min-h-11 w-full min-w-0 rounded-xl border border-border bg-background p-3 text-sm"
             />
 
             <select
               value={contentType}
               onChange={(event) => setContentType(event.target.value)}
-              className="w-full rounded-xl border border-border bg-background p-3 text-sm"
+              className="min-h-11 w-full min-w-0 rounded-xl border border-border bg-background p-3 text-sm"
             >
               <option value="post">Post</option>
               <option value="carousel">Carousel</option>
@@ -657,7 +667,7 @@ export default function ContentsPage() {
 
               {/* Media Picker */}
               {showMediaPicker && (
-                <div className="space-y-4 rounded-xl border border-border p-4">
+                <div className="space-y-4 rounded-xl border border-border p-3 sm:p-4">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="relative">
                       <Search
@@ -839,7 +849,7 @@ export default function ContentsPage() {
                           [platform]: event.target.value,
                         }))
                       }
-                      className="w-full rounded-xl border border-border bg-background p-3 text-sm"
+                      className="min-h-11 w-full min-w-0 rounded-xl border border-border bg-background p-3 text-sm"
                     />
                   </div>
                 ))}
@@ -890,11 +900,11 @@ export default function ContentsPage() {
             </div>
 
             {/* Tombol form */}
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row">
               <button
                 type="submit"
                 disabled={saving || uploading}
-                className="rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
+                className="min-h-11 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
               >
                 {saving ? "Menyimpan..." : "Simpan Draft"}
               </button>
@@ -906,7 +916,7 @@ export default function ContentsPage() {
                   setShowMediaPicker(false);
                   setError("");
                 }}
-                className="rounded-xl border border-border px-5 py-3 text-sm font-medium"
+                className="min-h-11 rounded-xl border border-border px-5 py-3 text-sm font-medium"
               >
                 Batal
               </button>
@@ -929,7 +939,7 @@ export default function ContentsPage() {
         )}
 
         {/* Pencarian konten */}
-        <div className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">
+        <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-card px-3 py-3 sm:px-4">
           <Search
             size={18}
             className="text-muted-foreground"
@@ -939,7 +949,7 @@ export default function ContentsPage() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Cari konten..."
-            className="w-full bg-transparent text-sm outline-none"
+            className="min-w-0 w-full bg-transparent text-sm outline-none"
           />
         </div>
 
@@ -964,11 +974,11 @@ export default function ContentsPage() {
             </p>
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
             {filteredContents.map((content) => (
               <div
                 key={content.id}
-                className="rounded-2xl border border-border bg-card p-5"
+                className="min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-5"
               >
                 {/* Judul dan tombol hapus */}
                 <div className="flex items-start justify-between gap-3">

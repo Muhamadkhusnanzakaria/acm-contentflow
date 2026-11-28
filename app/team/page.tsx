@@ -10,7 +10,10 @@ import {
   Shield,
   Trash2,
   Loader2,
+  ArrowLeft,
 } from "lucide-react";
+
+import { useRouter } from "next/navigation";
 
 type MemberRole = "owner" | "admin" | "editor" | "creator" | "reviewer";
 
@@ -30,6 +33,7 @@ const roleLabels: Record<MemberRole, string> = {
 };
 
 export default function TeamPage() {
+  const router = useRouter();
   const { activeWorkspace, loading: workspaceLoading } = useWorkspace();
 
   const [members, setMembers] = useState<TeamMember[]>([]);
@@ -217,6 +221,15 @@ export default function TeamPage() {
             <Users size={16} />
             Team Management
           </div>
+
+          <button
+            type="button"
+            onClick={() => router.push("/")}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl text-sm font-medium text-muted-foreground transition hover:text-primary"
+          >
+            <ArrowLeft size={18} />
+            <span>Kembali ke Dashboard</span>
+          </button>
 
           <h1 className="mt-2 text-2xl font-bold">Anggota Tim</h1>
 

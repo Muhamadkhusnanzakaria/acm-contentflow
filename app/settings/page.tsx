@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  ArrowLeft,
   Bot,
   CheckCircle2,
   ExternalLink,
@@ -12,7 +13,10 @@ import {
   ShieldCheck,
   Unlink,
 } from "lucide-react";
+
+import { useRouter } from "next/navigation";
 import { useWorkspace } from "@/app/providers/workspace-provider";
+
 
 type TelegramConnection = {
   id: string;
@@ -34,6 +38,7 @@ type TelegramConnectResponse = {
 };
 
 export default function SettingsPage() {
+  const router = useRouter();
   const { activeWorkspace, loading: workspaceLoading } = useWorkspace();
 
   const [connection, setConnection] =
@@ -210,6 +215,14 @@ export default function SettingsPage() {
         <p className="text-sm font-medium text-primary">
           MANAGEMENT
         </p>
+        <button
+          type="button"
+          onClick={() => router.push("/")}
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl text-sm font-medium text-muted-foreground transition hover:text-primary"
+        >
+          <ArrowLeft size={18} />
+          <span>Kembali ke Dashboard</span>
+        </button>
         <h1 className="mt-2 text-2xl font-bold tracking-tight">
           Settings
         </h1>

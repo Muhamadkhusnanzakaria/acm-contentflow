@@ -2,7 +2,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
+  ArrowLeft,
   Image as ImageIcon,
   Video,
   UploadCloud,
@@ -37,6 +39,7 @@ type FilterType = "all" | "image" | "video";
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
 export default function MediaPage() {
+  const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const { activeWorkspace, loading: workspaceLoading } = useWorkspace();
 
@@ -264,7 +267,16 @@ export default function MediaPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-[1600px] space-y-7">
+      <div className="mx-auto w-full max-w-[1600px] space-y-5 sm:space-y-7">
+        <button
+          type="button"
+          onClick={() => router.push("/")}
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl text-sm font-medium text-muted-foreground transition hover:text-primary"
+        >
+          <ArrowLeft size={18} />
+          <span>Kembali ke Dashboard</span>
+        </button>
+
         <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-2xl font-bold sm:text-3xl">
@@ -276,7 +288,7 @@ export default function MediaPage() {
             </p>
           </div>
 
-          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90">
+          <label className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90 sm:w-auto">
             {uploading ? (
               <RefreshCw size={18} className="animate-spin" />
             ) : (
@@ -294,8 +306,8 @@ export default function MediaPage() {
           </label>
         </section>
 
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-border bg-card p-5">
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+          <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
             <div className="flex items-center justify-between">
               <p className="text-sm text-muted-foreground">Total Images</p>
               <ImageIcon className="text-primary" size={21} />
@@ -303,7 +315,7 @@ export default function MediaPage() {
             <h2 className="mt-4 text-3xl font-bold">{totalImages}</h2>
           </div>
 
-          <div className="rounded-2xl border border-border bg-card p-5">
+          <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
             <div className="flex items-center justify-between">
               <p className="text-sm text-muted-foreground">Total Videos</p>
               <Video className="text-primary" size={21} />
@@ -311,7 +323,7 @@ export default function MediaPage() {
             <h2 className="mt-4 text-3xl font-bold">{totalVideos}</h2>
           </div>
 
-          <div className="rounded-2xl border border-border bg-card p-5">
+          <div className="col-span-2 rounded-2xl border border-border bg-card p-4 sm:col-span-1 sm:p-5">
             <div className="flex items-center justify-between">
               <p className="text-sm text-muted-foreground">
                 Storage Used
@@ -340,7 +352,7 @@ export default function MediaPage() {
           </div>
         )}
 
-        <section className="space-y-5 rounded-2xl border border-border bg-card p-5">
+        <section className="space-y-4 rounded-2xl border border-border bg-card p-3 sm:space-y-5 sm:p-5">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div className="relative w-full md:max-w-sm">
               <Search
@@ -356,13 +368,13 @@ export default function MediaPage() {
               />
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
               {(["all", "image", "video"] as FilterType[]).map(
                 (item) => (
                   <button
                     key={item}
                     onClick={() => setFilter(item)}
-                    className={`rounded-xl px-4 py-2 text-sm font-medium transition ${
+                    className={`min-h-10 rounded-xl px-3 py-2 text-xs font-medium transition sm:px-4 sm:text-sm ${
                       filter === item
                         ? "bg-primary text-white"
                         : "border border-border text-muted-foreground hover:bg-muted"
@@ -397,11 +409,11 @@ export default function MediaPage() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
               {filteredMedia.map((asset) => (
                 <div
                   key={asset.id}
-                  className="group overflow-hidden rounded-xl border border-border bg-background"
+                  className="group min-w-0 overflow-hidden rounded-xl border border-border bg-background"
                 >
                   <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-muted">
                     {asset.signedUrl && asset.media_type === "image" ? (
@@ -428,7 +440,7 @@ export default function MediaPage() {
                       onClick={() => handleDelete(asset)}
                       disabled={deletingId === asset.id}
                       title="Hapus media"
-                      className="absolute right-3 top-3 rounded-lg bg-red-500 p-2 text-white opacity-100 transition hover:bg-red-600 sm:opacity-0 sm:group-hover:opacity-100"
+                      className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-lg bg-red-500 text-white transition hover:bg-red-600 sm:right-3 sm:top-3"
                     >
                       {deletingId === asset.id ? (
                         <RefreshCw size={16} className="animate-spin" />
@@ -438,19 +450,19 @@ export default function MediaPage() {
                     </button>
                   </div>
 
-                  <div className="space-y-2 p-4">
-                    <p className="truncate text-sm font-semibold">
+                  <div className="min-w-0 space-y-2 p-3 sm:p-4">
+                    <p className="truncate text-xs font-semibold sm:text-sm">
                       {asset.file_name}
                     </p>
 
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-muted-foreground sm:text-xs">
                       <span className="capitalize">
                         {asset.media_type}
                       </span>
                       <span>{formatSize(Number(asset.file_size))}</span>
                     </div>
 
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-[10px] text-muted-foreground sm:text-xs">
                       {new Date(asset.created_at).toLocaleDateString(
                         "id-ID",
                         {
